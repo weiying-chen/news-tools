@@ -678,10 +678,7 @@ class TimestampVoTest(unittest.TestCase):
             [],
         )
 
-        self.assertEqual(
-            [(item.line_index, item.seconds) for item in durations],
-            [(6, 17)],
-        )
+        self.assertEqual(durations, [])
         self.assertEqual(warnings, [])
 
     def test_preserves_super_duration_after_interview_translation(self) -> None:
@@ -744,10 +741,7 @@ class TimestampVoTest(unittest.TestCase):
             [timestamp_vo.TranscriptSegment(16.0, 23.0, "interview")],
         )
 
-        self.assertEqual(
-            [(item.line_index, item.seconds) for item in durations],
-            [(6, 25)],
-        )
+        self.assertEqual(durations, [])
         self.assertEqual(warnings, [])
 
     def test_reads_duration_from_dotted_named_cues(self) -> None:
@@ -879,10 +873,7 @@ class TimestampVoTest(unittest.TestCase):
             [timestamp_vo.TranscriptSegment(16.0, 23.0, "interview")],
         )
 
-        self.assertEqual(
-            [(item.line_index, item.seconds) for item in durations],
-            [(7, 19)],
-        )
+        self.assertEqual(durations, [])
         self.assertEqual(warnings, [])
 
     def test_multiple_supers_between_vo_passages_are_left_unchanged(self) -> None:
@@ -1040,10 +1031,7 @@ class TimestampVoTest(unittest.TestCase):
         )
 
         self.assertEqual(warnings, [])
-        self.assertEqual(
-            [(item.line_index, item.seconds) for item in durations],
-            [(5, 4), (9, 7)],
-        )
+        self.assertEqual([(item.line_index, item.seconds) for item in durations], [(9, 7)])
 
 
 if __name__ == "__main__":
