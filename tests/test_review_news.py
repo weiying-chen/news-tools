@@ -344,6 +344,7 @@ class ReviewNewsTest(unittest.TestCase):
         run_results = [
             review_module.subprocess.CompletedProcess([], 0),
             review_module.subprocess.CompletedProcess([], 0),
+            review_module.subprocess.CompletedProcess([], 0),
         ]
         with (
             mock.patch.object(review_module, 'running_in_wsl', return_value=True),
@@ -370,22 +371,52 @@ class ReviewNewsTest(unittest.TestCase):
                     input_config=Path('/cache/input.conf'),
                 )
 
+        taskkill_commands = [
+            call.args[0]
+            for call in run.call_args_list
+            if call.args[0][0] == 'taskkill.exe'
+        ]
         self.assertEqual(
-            run.call_args_list[1].args[0],
-            [
-                'taskkill.exe',
-                '/FI',
-                mock.ANY,
-                '/T',
-                '/F',
-            ],
+            taskkill_commands,
+            [['taskkill.exe', '/FI', mock.ANY, '/T', '/F']],
         )
         self.assertRegex(
-            run.call_args_list[1].args[0][2],
+            taskkill_commands[0][2],
             r'^WINDOWTITLE eq review-news-\d+$',
         )
         player.terminate.assert_called_once_with()
         self.assertEqual(player.wait.call_args_list, [mock.call(), mock.call(timeout=5)])
+
+    def test_ctrl_c_always_stops_the_actual_windows_player_pid(self) -> None:
+        player = mock.Mock()
+        player.wait.side_effect = [KeyboardInterrupt, 0]
+        with (
+            mock.patch.object(review_module, 'running_in_wsl', return_value=True),
+            mock.patch.object(review_module, 'find_windows_mpv', return_value='mpv.exe'),
+            mock.patch.object(review_module, 'to_windows_path', side_effect=lambda path: str(path)),
+            mock.patch.object(review_module.shutil, 'which', side_effect=lambda name: name),
+            mock.patch.object(review_module.subprocess, 'Popen', return_value=player),
+            mock.patch.object(
+                review_module.subprocess,
+                'run',
+                return_value=review_module.subprocess.CompletedProcess([], 0),
+            ) as run,
+        ):
+            with self.assertRaises(KeyboardInterrupt):
+                review_module.play_video(
+                    mpv='mpv',
+                    video=Path('/story/video.webm'),
+                    timeline=Path('/cache/english.m4a'),
+                    chapters=Path('/cache/chapters.ffmetadata'),
+                    input_config=Path('/cache/input.conf'),
+                )
+
+        stop_commands = [
+            call.args[0]
+            for call in run.call_args_list
+            if 'GetWindowThreadProcessId' in ' '.join(call.args[0])
+        ]
+        self.assertEqual(len(stop_commands), 1)
 
     def test_ctrl_c_uses_windows_stop_when_taskkill_is_unavailable(self) -> None:
         player = mock.Mock()

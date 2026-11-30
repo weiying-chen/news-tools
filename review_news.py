@@ -570,9 +570,18 @@ def play_video(
         )
         return_code = player.wait()
     except KeyboardInterrupt:
-        taskkill_result = None
+        subprocess.run(
+            build_windows_stop_command(
+                powershell=powershell,
+                window_title=window_title,
+            ),
+            check=False,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
         if taskkill:
-            taskkill_result = subprocess.run(
+            subprocess.run(
                 [
                     taskkill,
                     "/FI",
@@ -580,17 +589,6 @@ def play_video(
                     "/T",
                     "/F",
                 ],
-                check=False,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-        if taskkill_result is None or taskkill_result.returncode != 0:
-            subprocess.run(
-                build_windows_stop_command(
-                    powershell=powershell,
-                    window_title=window_title,
-                ),
                 check=False,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL,
