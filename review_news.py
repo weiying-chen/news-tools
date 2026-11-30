@@ -11,9 +11,12 @@ import json
 import os
 import platform
 import re
+import select
 import shutil
 import subprocess
 import sys
+import termios
+import tty
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
@@ -527,6 +530,29 @@ def to_windows_path(path: Path) -> str:
     return result.stdout.strip()
 
 
+def wait_for_player(
+    player: subprocess.Popen[bytes],
+    *,
+    stdin: object = sys.stdin,
+) -> int:
+    if not stdin.isatty():
+        return player.wait()
+
+    descriptor = stdin.fileno()
+    original_settings = termios.tcgetattr(descriptor)
+    try:
+        tty.setcbreak(descriptor)
+        while True:
+            return_code = player.poll()
+            if return_code is not None:
+                return return_code
+            readable, _, _ = select.select([descriptor], [], [], 0.1)
+            if readable and os.read(descriptor, 1).lower() == b"q":
+                raise KeyboardInterrupt
+    finally:
+        termios.tcsetattr(descriptor, termios.TCSADRAIN, original_settings)
+
+
 def play_video(
     *,
     mpv: str,
@@ -568,7 +594,7 @@ def play_video(
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-        return_code = player.wait()
+        return_code = wait_for_player(player)
     except KeyboardInterrupt:
         subprocess.run(
             build_windows_stop_command(

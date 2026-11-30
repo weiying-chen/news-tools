@@ -25,6 +25,26 @@ review_module = load_module('review_news', REVIEW_MODULE_PATH)
 
 
 class ReviewNewsTest(unittest.TestCase):
+    def test_terminal_q_interrupts_player_wait_and_restores_terminal(self) -> None:
+        player = mock.Mock()
+        player.poll.return_value = None
+        stdin = mock.Mock()
+        stdin.isatty.return_value = True
+        stdin.fileno.return_value = 9
+        original_settings = ['terminal settings']
+
+        with (
+            mock.patch.object(review_module.termios, 'tcgetattr', return_value=original_settings),
+            mock.patch.object(review_module.termios, 'tcsetattr') as restore,
+            mock.patch.object(review_module.tty, 'setcbreak'),
+            mock.patch.object(review_module.select, 'select', return_value=([9], [], [])),
+            mock.patch.object(review_module.os, 'read', return_value=b'q'),
+        ):
+            with self.assertRaises(KeyboardInterrupt):
+                review_module.wait_for_player(player, stdin=stdin)
+
+        restore.assert_called_once_with(9, review_module.termios.TCSADRAIN, original_settings)
+
     def test_review_prepares_untimed_narration_mp3s_from_body_text(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             directory = Path(tmp_dir)
