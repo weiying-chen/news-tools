@@ -139,6 +139,23 @@ class TimestampVoTest(unittest.TestCase):
 
         self.assertEqual([passage.text for passage in passages], ["最後一段旁白。"])
 
+    def test_excludes_romanized_credits_after_report(self) -> None:
+        body = "\n".join(
+            [
+                "最後一段旁白。",
+                "/*REPORT:",
+                "菲律賓報導│歐君萍 劉宗泰 製作//",
+                "*/",
+                "蘇洁心(Jaycel Suco)",
+                "馮亞力(Ariel Flores)",
+                "李佳美(Jamaica Digo)",
+            ]
+        )
+
+        passages = timestamp_vo.extract_vo_passages(body)
+
+        self.assertEqual([passage.text for passage in passages], ["最後一段旁白。"])
+
     def test_excludes_bare_production_cues(self) -> None:
         body = "\n".join(
             [

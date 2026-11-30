@@ -98,6 +98,8 @@ def extract_vo_passages(body: str) -> list[VoPassage]:
             parenthetical_depth -= line.count(")") + line.count("）")
             parenthetical_depth = max(0, parenthetical_depth)
             continue
+        if line.startswith("/*REPORT:"):
+            break
         if line.startswith("/*"):
             in_comment = "*/" not in line
             pending_timecode = None
