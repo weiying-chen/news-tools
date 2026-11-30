@@ -245,7 +245,7 @@ class SetupNewsPeopleTest(unittest.TestCase):
             fallback_command[fallback_command.index('--format') + 1],
             '18',
         )
-        self.assertIn('youtube:player_client=android_vr', fallback_command)
+        self.assertIn('youtube:player_client=android', fallback_command)
         self.assertFalse(
             any('youtubepot-bgutilscript' in argument for argument in fallback_command)
         )

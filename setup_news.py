@@ -402,7 +402,7 @@ def download_youtube_video(youtube_url: str, workspace: Path) -> Path:
                         format_selector="18",
                         temp_directory=temp_directory,
                         cookies_path=cookies_path,
-                        player_clients="android_vr",
+                        player_clients="android",
                         use_token_provider=False,
                     ),
                     check=True,
