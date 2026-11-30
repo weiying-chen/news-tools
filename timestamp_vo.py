@@ -58,6 +58,7 @@ class SuperBlock:
     start_line_index: int
     end_line_index: int
     duration_seconds: int | None
+    has_following_duration: bool = False
 
     @property
     def has_duration(self) -> bool:
@@ -308,6 +309,12 @@ def _duration_from_cue(line: str) -> int | None:
     )
     if explicit_seconds:
         return int(explicit_seconds[-1])
+    whitespace_named_duration = re.fullmatch(
+        r"[（(]\s*(\d{1,2})\s+[^（）()]+[）)]",
+        stripped,
+    )
+    if whitespace_named_duration:
+        return int(whitespace_named_duration.group(1))
     parenthetical_contents = re.findall(r"[（(]([^（）()]*)[）)]", stripped)
     for content in reversed(parenthetical_contents):
         dotted_duration = re.search(
@@ -384,6 +391,7 @@ def extract_super_blocks(body: str) -> list[SuperBlock]:
                 preceding_duration
                 if preceding_duration is not None
                 else following_duration,
+                following_duration is not None,
             )
         )
         index = end + 1
@@ -464,9 +472,15 @@ def infer_missing_super_durations(
     ordered_matches = sorted(matches, key=lambda match: match.passage.line_index)
     grouped: dict[tuple[int | None, int], list[SuperBlock]] = {}
     unbounded: list[SuperBlock] = []
+    durations: list[SuperDuration] = []
 
     for block in blocks:
         if block.has_duration:
+            if not block.has_following_duration:
+                assert block.duration_seconds is not None
+                durations.append(
+                    SuperDuration(block.end_line_index, block.duration_seconds)
+                )
             continue
         previous = [
             match
@@ -494,7 +508,6 @@ def infer_missing_super_durations(
         )
         grouped.setdefault(key, []).append(block)
 
-    durations: list[SuperDuration] = []
     warnings: list[str] = []
     if unbounded:
         first_unbounded = unbounded[0]

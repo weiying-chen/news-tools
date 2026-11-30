@@ -661,7 +661,10 @@ class TimestampVoTest(unittest.TestCase):
             [],
         )
 
-        self.assertEqual(durations, [])
+        self.assertEqual(
+            [(item.line_index, item.seconds) for item in durations],
+            [(6, 17)],
+        )
         self.assertEqual(warnings, [])
 
     def test_preserves_super_duration_after_interview_translation(self) -> None:
@@ -724,7 +727,10 @@ class TimestampVoTest(unittest.TestCase):
             [timestamp_vo.TranscriptSegment(16.0, 23.0, "interview")],
         )
 
-        self.assertEqual(durations, [])
+        self.assertEqual(
+            [(item.line_index, item.seconds) for item in durations],
+            [(6, 25)],
+        )
         self.assertEqual(warnings, [])
 
     def test_reads_duration_from_dotted_named_cues(self) -> None:
@@ -769,6 +775,50 @@ class TimestampVoTest(unittest.TestCase):
             [11],
         )
 
+    def test_reads_duration_from_whitespace_named_cue(self) -> None:
+        body = "\n".join(
+            [
+                "(  9   Lyne Yap)",
+                "/*SUPER:",
+                "壽星│廖愛麗//",
+                "*/",
+                "( 6   Marilyn Jurado)",
+                "/*SUPER:",
+                "病患│瑪麗琳//",
+                "*/",
+            ]
+        )
+
+        self.assertEqual(
+            [block.duration_seconds for block in timestamp_vo.extract_super_blocks(body)],
+            [9, 6],
+        )
+
+    def test_normalizes_preceding_duration_after_super(self) -> None:
+        body = "\n".join(
+            [
+                "(  9   Lyne Yap)",
+                "/*SUPER:",
+                "壽星│廖愛麗//",
+                "訪問內容//",
+                "*/",
+            ]
+        )
+
+        durations, warnings = timestamp_vo.infer_missing_super_durations(
+            body,
+            [],
+            [],
+        )
+        rendered = timestamp_vo.render_timestamped_body(
+            body,
+            [],
+            super_durations=durations,
+        )
+
+        self.assertEqual(warnings, [])
+        self.assertIn("*/\n(9s)", rendered)
+
     def test_reads_formatted_duration_after_super(self) -> None:
         body = "\n".join(
             [
@@ -812,7 +862,10 @@ class TimestampVoTest(unittest.TestCase):
             [timestamp_vo.TranscriptSegment(16.0, 23.0, "interview")],
         )
 
-        self.assertEqual(durations, [])
+        self.assertEqual(
+            [(item.line_index, item.seconds) for item in durations],
+            [(7, 19)],
+        )
         self.assertEqual(warnings, [])
 
     def test_multiple_supers_between_vo_passages_are_left_unchanged(self) -> None:
@@ -970,7 +1023,10 @@ class TimestampVoTest(unittest.TestCase):
         )
 
         self.assertEqual(warnings, [])
-        self.assertEqual([(item.line_index, item.seconds) for item in durations], [(9, 7)])
+        self.assertEqual(
+            [(item.line_index, item.seconds) for item in durations],
+            [(5, 4), (9, 7)],
+        )
 
 
 if __name__ == "__main__":
