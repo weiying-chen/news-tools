@@ -478,10 +478,24 @@ public static class ReviewNewsStopNative {
 }
 '@
 $window = [ReviewNewsStopNative]::FindWindow($null, $title)
-if ($window -eq [IntPtr]::Zero) { exit 0 }
 $targetProcessId = [uint32]0
-[void][ReviewNewsStopNative]::GetWindowThreadProcessId(
-    $window, [ref]$targetProcessId)
+if ($window -ne [IntPtr]::Zero) {
+    [void][ReviewNewsStopNative]::GetWindowThreadProcessId(
+        $window, [ref]$targetProcessId)
+}
+if ($targetProcessId -eq 0) {
+    $token = "--title=$title"
+    $process = Get-CimInstance Win32_Process |
+        Where-Object {
+            $_.Name -ieq 'mpv.exe' -and
+            $_.CommandLine -like "*$token*"
+        } |
+        Sort-Object CreationDate -Descending |
+        Select-Object -First 1
+    if ($null -ne $process) {
+        $targetProcessId = [uint32]$process.ProcessId
+    }
+}
 if ($targetProcessId -ne 0) {
     Stop-Process -Id $targetProcessId -Force -ErrorAction SilentlyContinue
 }

@@ -289,6 +289,19 @@ class ReviewNewsTest(unittest.TestCase):
         self.assertIn('GetWindowThreadProcessId', script)
         self.assertIn('Stop-Process', script)
 
+    def test_windows_stop_finds_player_after_window_title_changes(self) -> None:
+        command = review_module.build_windows_stop_command(
+            powershell='powershell.exe',
+            window_title='review-news-123',
+        )
+
+        script = command[command.index('-Command') + 1]
+        self.assertIn('Get-CimInstance Win32_Process', script)
+        self.assertIn("$_.Name -ieq 'mpv.exe'", script)
+        self.assertIn('$_.CommandLine', script)
+        self.assertIn('--title=$title', script)
+        self.assertIn('Stop-Process -Id $targetProcessId', script)
+
     def test_wsl_center_helper_does_not_share_mpv_terminal(self) -> None:
         player = mock.Mock()
         player.wait.return_value = 0
