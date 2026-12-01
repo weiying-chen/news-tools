@@ -103,13 +103,16 @@ API credentials.
 
 ## Reference generator
 
-Rebuild the extracted, audited, and validated news references:
+Build script and metadata Markdown references from the latest two complete
+months in the completed-news archive:
 
 ```bash
 python3 /home/weiying/python/news-tools/ref_news.py
 ```
 
 The completed-news archive defaults to the source recorded in
-`~/text/news/refs/manifest.json`. Pass `--source` to override it, `--root` to
-use another news project, `--dry-run` to show the pipeline without running it,
-or `--audit-only` to stop before applying the saved review decisions.
+`~/text/news/refs/manifest.json`. The outputs are
+`latest-2-news-scripts.md` and `latest-2-news-meta.md` under `refs/`. Pass
+`--source` to override the archive, `--latest` to change the number of months,
+`--root` to use another news project, or `--dry-run`/`--check` to avoid
+rewriting the references.
