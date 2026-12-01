@@ -27,6 +27,22 @@ class SetupNewsPeopleTest(unittest.TestCase):
     def test_body_after_trailing_marker(self):
         self.assertEqual(setup_module.body_lines_after_marker(['Title', 'Introduction <', '', 'VO']), ['VO'])
 
+    def test_prepares_loose_interviews_for_existing_parsers(self) -> None:
+        lines = [
+            '華府慈濟人文學校教師 陳宜君',
+            'Julie Chen',
+            'Teacher',
+            '今年是我第四年',
+        ]
+
+        prepared = setup_module.prepare_body_lines(lines)
+
+        self.assertIn('/*SUPER:', prepared)
+        self.assertEqual(
+            setup_module.detect_people_entries(prepared),
+            [{'label': '華府慈濟人文學校教師｜陳宜君', 'name_en': 'Julie Chen'}],
+        )
+
     def test_body_omits_source_url_and_trailing_boundary_without_open_marker(self):
         lines = [
             'https://www.daai.tv/news/abroad/601113',
@@ -335,6 +351,29 @@ class SetupNewsPeopleTest(unittest.TestCase):
         self.assertEqual(result, video)
         download.assert_not_called()
         timestamp.assert_called_once_with(body, video)
+
+    def test_body_without_vo_skips_transcription(self) -> None:
+        video = Path('/downloads/manual.mp4')
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            body = Path(tmp_dir) / 'body.txt'
+            body.write_text(
+                '(Julie Chen)\n/*SUPER:\n教師｜陳宜君//\n大家好//\n*/\n',
+                encoding='utf-8',
+            )
+            with (
+                mock.patch.object(
+                    setup_module.timestamp_vo,
+                    'require_transcription_dependencies',
+                ) as require,
+                mock.patch.object(setup_module.timestamp_vo, 'timestamp_body') as timestamp,
+            ):
+                result = setup_module.download_and_timestamp_video(
+                    '', Path(tmp_dir), body, existing_video=video
+                )
+
+        self.assertEqual(result, video)
+        require.assert_not_called()
+        timestamp.assert_not_called()
 
     def test_finds_only_video_in_workspace_for_manual_download(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:

@@ -15,6 +15,7 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+import loose_interviews
 import timestamp_vo
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -427,10 +428,17 @@ def download_and_timestamp_video(
     *,
     existing_video: Path | None = None,
 ) -> Path:
+    if body_path.exists() and not body_has_vo(body_path):
+        return existing_video or download_youtube_video(youtube_url, workspace)
     timestamp_vo.require_transcription_dependencies()
     video_path = existing_video or download_youtube_video(youtube_url, workspace)
     timestamp_vo.timestamp_body(body_path, video_path)
     return video_path
+
+
+def body_has_vo(body_path: Path) -> bool:
+    body = body_path.read_text(encoding="utf-8")
+    return bool(timestamp_vo.extract_vo_passages(body))
 
 
 def extract_english_name_hint(text: str) -> str:
@@ -695,6 +703,10 @@ def render_body_txt(lines: list[str]) -> str:
     return "\n".join(normalize_voice_only_super_header(line) for line in lines) + "\n"
 
 
+def prepare_body_lines(lines: list[str]) -> list[str]:
+    return loose_interviews.normalize(lines).lines
+
+
 def render_meta_txt(lines: list[str]) -> str:
     people_entries = detect_people_entries(lines)
     out: list[str] = [
@@ -794,7 +806,7 @@ def run(args: argparse.Namespace) -> int:
 
     paragraphs = extract_docx_paragraphs(target_docx)
     first_url = find_first_url_in_lines(paragraphs)
-    lines = body_lines_after_marker(paragraphs)
+    lines = prepare_body_lines(body_lines_after_marker(paragraphs))
     if not first_url:
         docx_urls = extract_docx_hyperlink_urls(target_docx)
         first_url = docx_urls[0] if docx_urls else ""
@@ -833,7 +845,10 @@ def run(args: argparse.Namespace) -> int:
         except (RuntimeError, ValueError) as error:
             print(f"[error] video preparation failed: {error}", file=sys.stderr)
             return 1
-        print(f"[timestamped] {body_txt.name} using {video_path.name}")
+        if body_has_vo(body_txt):
+            print(f"[timestamped] {body_txt.name} using {video_path.name}")
+        else:
+            print("[info] no VO passages; timestamping skipped")
         return 0
 
     if first_url:
@@ -860,7 +875,10 @@ def run(args: argparse.Namespace) -> int:
                 print(f"[error] video preparation failed: {error}", file=sys.stderr)
                 return 1
             print(f"[downloaded] {youtube_url}")
-            print(f"[timestamped] {body_txt.name} using {video_path.name}")
+            if body_has_vo(body_txt):
+                print(f"[timestamped] {body_txt.name} using {video_path.name}")
+            else:
+                print("[info] no VO passages; timestamping skipped")
     return 0
 
 
