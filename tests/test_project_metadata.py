@@ -24,6 +24,7 @@ class ProjectMetadataTest(unittest.TestCase):
             "upload_news:main",
         )
         self.assertIn("setup_news", metadata["tool"]["setuptools"]["py-modules"])
+        self.assertIn("loose_interviews", metadata["tool"]["setuptools"]["py-modules"])
         self.assertIn("timestamp_vo", metadata["tool"]["setuptools"]["py-modules"])
         self.assertIn("upload_news", metadata["tool"]["setuptools"]["py-modules"])
 

@@ -18,4 +18,10 @@ download-news = "download_news:main"
 upload-news = "upload_news:main"
 
 [tool.setuptools]
-py-modules = ["download_news", "setup_news", "timestamp_vo", "upload_news"]
+py-modules = [
+  "download_news",
+  "loose_interviews",
+  "setup_news",
+  "timestamp_vo",
+  "upload_news",
+]
