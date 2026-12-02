@@ -58,7 +58,7 @@ class LooseInterviewsTest(unittest.TestCase):
             ],
         )
 
-    def test_keeps_ns_outside_super_blocks(self) -> None:
+    def test_keeps_ns_inside_the_current_speaker_block(self) -> None:
         lines = [
             "華府慈濟人文學校學生 楊元盛",
             "Aidan Yang",
@@ -80,7 +80,7 @@ class LooseInterviewsTest(unittest.TestCase):
         ns_index = result.lines.index("NS")
         self.assertEqual(
             result.lines[ns_index : ns_index + 3],
-            ["NS", "接下來是國畫", "Next is traditional Chinese painting."],
+            ["NS", "接下來是國畫//", "*/"],
         )
 
     def test_accepts_chinese_label_without_space_before_name(self) -> None:
@@ -128,6 +128,37 @@ class LooseInterviewsTest(unittest.TestCase):
             result.lines[close + 2 :],
             ["美國報導//", "飛睿丹 龍翔宇 拉費拉", "*/"],
         )
+
+    def test_recognizes_unlisted_title_and_keeps_ns_continuation(self) -> None:
+        label = "首都地區食物銀行北維吉尼亞州地區資深總監 凱莉·安德里亞"
+        lines = [
+            "Kelly Andreae",
+            "Senior Director, Northern Virginia Region",
+            "Capital Area Food Bank",
+            label,
+            "首都地區食物銀行是慈善食物援助體系的支柱",
+            "Capital Area Food Bank is the backbone of the charitable food system",
+            "(NS)",
+            "我很喜歡這一段",
+            "I love this part",
+            label,
+            "慈濟是我們非常棒的合作夥伴之一",
+            "Buddhist Tzu Chi is one of our amazing partners",
+        ]
+
+        result = loose_interviews.normalize(lines)
+
+        self.assertEqual(result.lines.count("/*SUPER:"), 1)
+        self.assertEqual(
+            result.lines[2],
+            "首都地區食物銀行北維吉尼亞州地區資深總監｜凱莉·安德里亞//",
+        )
+        ns = result.lines.index("(NS)")
+        self.assertEqual(
+            result.lines[ns : ns + 3],
+            ["(NS)", "我很喜歡這一段//", "慈濟是我們非常棒的合作夥伴之一//"],
+        )
+        self.assertEqual(result.lines.count(label), 0)
 
     def test_does_not_touch_standard_or_ambiguous_text(self) -> None:
         standard = ["/*SUPER:", "教師｜陳宜君//", "大家好", "*/"]

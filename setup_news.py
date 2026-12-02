@@ -438,6 +438,8 @@ def download_and_timestamp_video(
 
 def body_has_vo(body_path: Path) -> bool:
     body = body_path.read_text(encoding="utf-8")
+    if loose_interviews.normalize(body.splitlines()).detected:
+        return False
     return bool(timestamp_vo.extract_vo_passages(body))
 
 
@@ -707,6 +709,13 @@ def prepare_body_lines(lines: list[str]) -> list[str]:
     return loose_interviews.normalize(lines).lines
 
 
+def prepare_news_lines(lines: list[str]) -> tuple[list[str], list[str]]:
+    normalized = loose_interviews.normalize(lines)
+    if normalized.detected:
+        return list(lines), normalized.lines
+    return normalized.lines, normalized.lines
+
+
 def render_meta_txt(lines: list[str]) -> str:
     people_entries = detect_people_entries(lines)
     out: list[str] = [
@@ -806,19 +815,20 @@ def run(args: argparse.Namespace) -> int:
 
     paragraphs = extract_docx_paragraphs(target_docx)
     first_url = find_first_url_in_lines(paragraphs)
-    lines = prepare_body_lines(body_lines_after_marker(paragraphs))
+    source_lines = body_lines_after_marker(paragraphs)
+    body_lines, meta_lines = prepare_news_lines(source_lines)
     if not first_url:
         docx_urls = extract_docx_hyperlink_urls(target_docx)
         first_url = docx_urls[0] if docx_urls else ""
     body_txt = workspace / "body.txt"
     meta_txt = workspace / "meta.txt"
-    safe_write(body_txt, render_body_txt(lines), force=args.force)
-    safe_write(meta_txt, render_meta_txt(lines), force=args.force)
+    safe_write(body_txt, render_body_txt(body_lines), force=args.force)
+    safe_write(meta_txt, render_meta_txt(meta_lines), force=args.force)
 
     print(f"[created] {target_docx.name}")
     print(f"[created] {body_txt.name}")
     print(f"[created] {meta_txt.name}")
-    for label in find_super_labels_missing_english_names(lines):
+    for label in find_super_labels_missing_english_names(meta_lines):
         print(f"[warn] SUPER missing English name: {label}", file=sys.stderr)
 
     manual_video_value = getattr(args, "video", "")

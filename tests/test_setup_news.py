@@ -43,6 +43,26 @@ class SetupNewsPeopleTest(unittest.TestCase):
             [{'label': '華府慈濟人文學校教師｜陳宜君', 'name_en': 'Julie Chen'}],
         )
 
+    def test_loose_interviews_only_normalize_the_meta_view(self) -> None:
+        lines = [
+            'Kelly Andreae',
+            'Senior Director, Northern Virginia Region',
+            'Capital Area Food Bank',
+            '首都地區食物銀行北維吉尼亞州地區資深總監 凱莉·安德里亞',
+            'Capital Area Food Bank is the backbone',
+            '首都地區食物銀行是慈善食物援助體系的支柱',
+        ]
+
+        body_lines, meta_lines = setup_module.prepare_news_lines(lines)
+
+        self.assertEqual(body_lines, lines)
+        self.assertIn('/*SUPER:', meta_lines)
+        self.assertNotIn('/*SUPER:', body_lines)
+        with tempfile.TemporaryDirectory() as temporary:
+            body = Path(temporary) / 'body.txt'
+            body.write_text('\n'.join(body_lines), encoding='utf-8')
+            self.assertFalse(setup_module.body_has_vo(body))
+
     def test_body_omits_source_url_and_trailing_boundary_without_open_marker(self):
         lines = [
             'https://www.daai.tv/news/abroad/601113',

@@ -23,9 +23,10 @@ CHINESE_ROLE_RE = re.compile(
 )
 CHINESE_NAME_RE = re.compile(r"[\u3400-\u9fff·．]{2,20}")
 BOUNDARY_RE = re.compile(
-    r"^(?:/\*\s*)?(?:NS|OS|VO|NAT|SOT|REPORT|CHARACTER PHOTOS AND NAMES)\b",
+    r"^(?:/\*\s*)?(?:VO|REPORT|CHARACTER PHOTOS AND NAMES)\b",
     re.IGNORECASE,
 )
+INLINE_CUE_RE = re.compile(r"^[（(]?(?:NS|OS|NAT|SOT)\b", re.IGNORECASE)
 REPORT_CREDIT_RE = re.compile(r"^(?:真善美志工[-－—]?[^/]*|[^/]{0,12}報導)//?$")
 
 
@@ -68,17 +69,25 @@ def _english_header_at(lines: list[str], index: int) -> tuple[str, int] | None:
     return name, end
 
 
-def _chinese_label(text: str) -> str:
+def _chinese_label(text: str, *, require_known_role: bool = True) -> str:
     value = text.strip().replace("│", "｜").replace("|", "｜")
     if "｜" in value:
         role, name = (part.strip() for part in value.split("｜", 1))
-        if CHINESE_ROLE_RE.search(role) and CHINESE_NAME_RE.fullmatch(name):
+        if (
+            (CHINESE_ROLE_RE.search(role) or not require_known_role)
+            and _has_cjk(role)
+            and CHINESE_NAME_RE.fullmatch(name)
+        ):
             return f"{role}｜{name}"
     parts = re.split(r"\s+", value)
     if len(parts) >= 2:
         name = parts[-1]
         role = " ".join(parts[:-1]).strip()
-        if CHINESE_ROLE_RE.search(role) and CHINESE_NAME_RE.fullmatch(name):
+        if (
+            (CHINESE_ROLE_RE.search(role) or not require_known_role)
+            and _has_cjk(role)
+            and CHINESE_NAME_RE.fullmatch(name)
+        ):
             return f"{role}｜{name}"
     for match in reversed(list(CHINESE_ROLE_RE.finditer(value))):
         role = value[: match.end()].strip()
@@ -105,12 +114,33 @@ def _is_boundary(text: str) -> bool:
     )
 
 
-def _header_at(lines: list[str], index: int) -> Header | None:
+def _known_speakers(lines: list[str]) -> dict[str, str]:
+    speakers: dict[str, str] = {}
+    for index in range(len(lines)):
+        english = _english_header_at(lines, index)
+        if not english:
+            continue
+        english_name, cursor = english
+        if cursor >= len(lines):
+            continue
+        label = _chinese_label(lines[cursor], require_known_role=False)
+        if label:
+            speakers[label] = english_name
+            continue
+        split_label = _split_chinese_name_and_role(lines, cursor)
+        if split_label:
+            speakers[split_label[0]] = english_name
+    return speakers
+
+
+def _header_at(
+    lines: list[str], index: int, known_speakers: dict[str, str]
+) -> Header | None:
     english = _english_header_at(lines, index)
     if english:
         english_name, cursor = english
         if cursor < len(lines):
-            chinese_label = _chinese_label(lines[cursor])
+            chinese_label = _chinese_label(lines[cursor], require_known_role=False)
             if chinese_label:
                 return Header(index, cursor + 1, english_name, chinese_label)
             split_label = _split_chinese_name_and_role(lines, cursor)
@@ -119,6 +149,10 @@ def _header_at(lines: list[str], index: int) -> Header | None:
                 return Header(index, end, english_name, chinese_label)
 
     chinese_label = _chinese_label(lines[index])
+    if not chinese_label:
+        candidate = _chinese_label(lines[index], require_known_role=False)
+        if candidate in known_speakers:
+            chinese_label = candidate
     if not chinese_label:
         return None
     cursor = index + 1
@@ -131,11 +165,13 @@ def _header_at(lines: list[str], index: int) -> Header | None:
     return None
 
 
-def _next_header(lines: list[str], start: int) -> tuple[int, Header | None]:
+def _next_header(
+    lines: list[str], start: int, known_speakers: dict[str, str]
+) -> tuple[int, Header | None]:
     for index in range(start, len(lines)):
         if _is_boundary(lines[index]):
             return index, None
-        header = _header_at(lines, index)
+        header = _header_at(lines, index, known_speakers)
         if header:
             return index, header
     return len(lines), None
@@ -148,8 +184,13 @@ def _render_block(header: Header, content: list[str]) -> list[str]:
         line = raw.strip()
         if not line:
             continue
+        repeated_label = _chinese_label(line, require_known_role=False)
+        if repeated_label == header.chinese_label:
+            continue
         if _has_cjk(line):
             chinese.append(line.rstrip("/") + "//")
+        elif INLINE_CUE_RE.match(line):
+            chinese.append(line)
         else:
             english.append(line)
     return [
@@ -167,7 +208,8 @@ def normalize(lines: list[str]) -> Result:
     if any("/*SUPER" in line.upper() for line in lines):
         return Result(list(lines), False)
 
-    first_index, first_header = _next_header(lines, 0)
+    known_speakers = _known_speakers(lines)
+    first_index, first_header = _next_header(lines, 0, known_speakers)
     if first_header is None:
         return Result(list(lines), False)
 
@@ -175,9 +217,9 @@ def normalize(lines: list[str]) -> Result:
     cursor = first_index
     converted = 0
     while cursor < len(lines):
-        header = _header_at(lines, cursor)
+        header = _header_at(lines, cursor, known_speakers)
         if not header:
-            next_index, next_header = _next_header(lines, cursor + 1)
+            next_index, next_header = _next_header(lines, cursor + 1, known_speakers)
             output.extend(lines[cursor:next_index])
             if next_header is None:
                 output.extend(lines[next_index:])
@@ -185,7 +227,7 @@ def normalize(lines: list[str]) -> Result:
             cursor = next_index
             continue
 
-        end, _ = _next_header(lines, header.end)
+        end, _ = _next_header(lines, header.end, known_speakers)
         output.extend(_render_block(header, lines[header.end:end]))
         converted += 1
         cursor = end
