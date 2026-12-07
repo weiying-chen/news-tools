@@ -88,6 +88,13 @@ def extract_vo_passages(body: str) -> list[VoPassage]:
     in_comment = False
     parenthetical_depth = 0
 
+    def followed_by_orphan_comment_closer(index: int) -> bool:
+        for following in lines[index + 1 :]:
+            value = following.strip()
+            if value:
+                return value == "*/"
+        return False
+
     for index, raw in enumerate(lines):
         line = raw.strip()
         if in_comment:
@@ -126,6 +133,8 @@ def extract_vo_passages(body: str) -> list[VoPassage]:
         if _is_production_cue(line):
             continue
         if not _is_chinese_source(line):
+            continue
+        if followed_by_orphan_comment_closer(index):
             continue
 
         passages.append(VoPassage(index, line, pending_timecode))

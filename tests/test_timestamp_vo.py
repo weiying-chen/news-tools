@@ -178,6 +178,23 @@ class TimestampVoTest(unittest.TestCase):
             ["第一段旁白。", "第二段旁白。"],
         )
 
+    def test_excludes_text_before_orphan_comment_closer(self) -> None:
+        body = "\n".join(
+            [
+                "第一段旁白。",
+                "拉一把 苦難化為成長養分",
+                "*/",
+                "第二段旁白。",
+            ]
+        )
+
+        passages = timestamp_vo.extract_vo_passages(body)
+
+        self.assertEqual(
+            [passage.text for passage in passages],
+            ["第一段旁白。", "第二段旁白。"],
+        )
+
     def test_aligns_known_vo_to_ordered_transcript_windows(self) -> None:
         passages = [
             timestamp_vo.VoPassage(0, "夏天還是鬧起血荒", None),
