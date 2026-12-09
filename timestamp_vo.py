@@ -59,7 +59,6 @@ class SuperBlock:
     end_line_index: int
     duration_seconds: int | None
     has_following_duration: bool = False
-    needs_normalized_duration: bool = False
 
     @property
     def has_duration(self) -> bool:
@@ -364,18 +363,6 @@ def _duration_from_preceding_cue(lines: Sequence[str], index: int) -> int | None
     return None
 
 
-def _preceding_cue_has_seconds_label(lines: Sequence[str], index: int) -> bool:
-    for previous in range(index, max(-1, index - 5), -1):
-        part = lines[previous].strip()
-        if not part or TIMECODE_RE.fullmatch(part) or part.startswith("/*"):
-            break
-        if "秒" in part:
-            return True
-        if part.startswith(("(", "（")):
-            break
-    return False
-
-
 def extract_super_blocks(body: str) -> list[SuperBlock]:
     lines = body.splitlines()
     blocks: list[SuperBlock] = []
@@ -423,9 +410,6 @@ def extract_super_blocks(body: str) -> list[SuperBlock]:
                 if preceding_duration is not None
                 else following_duration,
                 following_duration is not None,
-                preceding_duration is not None
-                and following_duration is None
-                and not _preceding_cue_has_seconds_label(lines, previous),
             )
         )
         index = end + 1
@@ -510,11 +494,6 @@ def infer_missing_super_durations(
 
     for block in blocks:
         if block.has_duration:
-            if block.needs_normalized_duration:
-                assert block.duration_seconds is not None
-                durations.append(
-                    SuperDuration(block.end_line_index, block.duration_seconds)
-                )
             continue
         previous = [
             match

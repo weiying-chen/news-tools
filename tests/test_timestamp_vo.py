@@ -824,7 +824,7 @@ class TimestampVoTest(unittest.TestCase):
             [9, 6],
         )
 
-    def test_normalizes_preceding_duration_after_super(self) -> None:
+    def test_preserves_preceding_duration_without_duplicate(self) -> None:
         body = "\n".join(
             [
                 "(  9   Lyne Yap)",
@@ -847,7 +847,8 @@ class TimestampVoTest(unittest.TestCase):
         )
 
         self.assertEqual(warnings, [])
-        self.assertIn("*/\n(9s)", rendered)
+        self.assertNotIn("*/\n(9s)", rendered)
+        self.assertEqual(durations, [])
 
     def test_reads_formatted_duration_after_super(self) -> None:
         body = "\n".join(
