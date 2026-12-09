@@ -112,6 +112,9 @@ class RenameNewsBlocksTest(unittest.TestCase):
     def test_prefixed_mp3_name_is_not_accepted_as_script_timecode(self) -> None:
         self.assertEqual(rename_module.parse_timecode('1_0016', 1), '')
 
+    def test_range_timecode_keeps_start_in_mp3_filename(self) -> None:
+        self.assertEqual(rename_module.parse_timecode('0016-0024', 1), '1_0016')
+
     def test_bare_timecodes_receive_ordered_prefixes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             source = Path(tmp_dir) / 'body.txt'

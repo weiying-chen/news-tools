@@ -28,8 +28,8 @@ the shared Hugging Face cache, so other projects do not need duplicate model
 copies.
 
 The installed `.venv/bin/setup-news` command automatically detects VO passages, aligns them against the
-downloaded video, and adds their timestamps to `body.txt` after all alignments
-pass validation. Low-confidence VO matches are rechecked in short audio windows
+downloaded video, and adds their start/end ranges (for example, `0130-0142`)
+to `body.txt` after all alignments pass validation. Low-confidence VO matches are rechecked in short audio windows
 with the medium Faster-Whisper model, and are replaced only when the alignment
 materially improves. The same Faster-Whisper transcript is reused to add a missing
 duration below a SUPER block when exactly one interview occurs between two VO
@@ -73,9 +73,9 @@ download-news
 ```
 
 Chrome asks for permission before the command can access the browser. The
-command extracts only English VO blocks introduced by standalone four-digit
-timecodes, converts them through NaturalReader, and saves them as ordinal and
-timecode names such as `1_0021.mp3`. Existing destination MP3s are skipped. The
+command extracts only English VO blocks introduced by standalone time ranges,
+converts them through NaturalReader, and saves them with the ordinal and start
+time, such as `1_0021.mp3`. Existing destination MP3s are skipped. The
 command refuses zero or multiple matching NaturalReader tabs and does not
 launch another Chrome profile. Use `download-news --check` to verify the
 connection without changing the page or consuming conversion quota.

@@ -23,6 +23,13 @@ download_news = load_module("download_news", MODULE_PATH)
 
 
 class DownloadNewsTest(unittest.TestCase):
+    def test_range_timecode_keeps_start_in_mp3_filename(self):
+        body = "0014-0021\n第一段旁白。\nFirst narration.\n"
+
+        voiceovers = download_news.extract_timed_voiceovers(body)
+
+        self.assertEqual(voiceovers[0].filename, "1_0014.mp3")
+
     def test_extracts_only_timecoded_voiceovers(self):
         body = """0014
 中文旁白。

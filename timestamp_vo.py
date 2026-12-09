@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Sequence
 
 
-TIMECODE_RE = re.compile(r"^\d{3,4}$")
+TIMECODE_RE = re.compile(r"^\d{3,4}(?:-\d{3,4})?$")
 CJK_RE = re.compile(r"[\u3400-\u9fff]")
 PRODUCTION_CUE_RE = re.compile(
     r"^(?:>|NS|NAT)",
@@ -303,6 +303,13 @@ def _format_timecode(seconds: float) -> str:
     nearest_second = math.floor(seconds + 0.5 + 1e-9)
     minutes, remaining_seconds = divmod(nearest_second, 60)
     return f"{minutes:02d}{remaining_seconds:02d}"
+
+
+def _format_timecode_range(match: VoMatch) -> str:
+    start = _format_timecode(match.start_seconds)
+    if match.end_seconds is None:
+        return start
+    return f"{start}-{_format_timecode(match.end_seconds)}"
 
 
 def _duration_from_cue(line: str) -> int | None:
@@ -664,7 +671,7 @@ def render_timestamped_body(
     super_durations: Sequence[SuperDuration] = (),
 ) -> str:
     insertions = {
-        match.passage.line_index: _format_timecode(match.start_seconds)
+        match.passage.line_index: _format_timecode_range(match)
         for match in matches
         if match.passage.timecode is None
     }

@@ -25,7 +25,7 @@ from typing import Iterable
 
 # Accept whatever appears in script timecodes after "_" (e.g. 3_059, 3_0059).
 TIMECODE_RE = re.compile(r"^(\d+_\d+)$")
-BARE_TIMECODE_RE = re.compile(r"^(\d{3,4})$")
+BARE_TIMECODE_RE = re.compile(r"^(\d{3,4})(?:-\d{3,4})?$")
 
 
 @dataclass

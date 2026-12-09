@@ -374,11 +374,11 @@ class TimestampVoTest(unittest.TestCase):
     def test_inserts_tolerance_rounded_timecode_without_overwriting_source(self) -> None:
         body = "第一段旁白。\nFirst narration.\n"
         passage = timestamp_vo.VoPassage(0, "第一段旁白。", None)
-        match = timestamp_vo.VoMatch(passage, 20.08, 0.95)
+        match = timestamp_vo.VoMatch(passage, 20.08, 0.95, 25.51)
 
         rendered = timestamp_vo.render_timestamped_body(body, [match])
 
-        self.assertEqual(rendered, "0020\n第一段旁白。\nFirst narration.\n")
+        self.assertEqual(rendered, "0020-0026\n第一段旁白。\nFirst narration.\n")
 
     def test_timestamp_rounds_detected_onset_to_nearest_second(self) -> None:
         self.assertEqual(timestamp_vo._format_timecode(14.30), "0014")
@@ -420,7 +420,7 @@ class TimestampVoTest(unittest.TestCase):
         )
 
     def test_removes_existing_timecodes_for_live_regeneration(self) -> None:
-        body = "0018\n第一段旁白。\n\n0043\n第二段旁白。\n"
+        body = "0018-0024\n第一段旁白。\n\n0043-0051\n第二段旁白。\n"
 
         untimed = timestamp_vo.remove_existing_timecodes(body)
 
@@ -443,7 +443,7 @@ class TimestampVoTest(unittest.TestCase):
 
             self.assertEqual(
                 body_path.read_text(encoding="utf-8"),
-                "0017\n第一段旁白。\nFirst narration.\n",
+                "0017-0021\n第一段旁白。\nFirst narration.\n",
             )
             self.assertEqual(transcribe.call_count, 2)
             transcribe.assert_any_call(video_path, "small")
@@ -485,7 +485,9 @@ class TimestampVoTest(unittest.TestCase):
                 matches = timestamp_vo.timestamp_body(body_path, video_path)
 
             self.assertEqual(matches[0].start_seconds, 51.98)
-            self.assertTrue(body_path.read_text(encoding="utf-8").startswith("0052\n"))
+            self.assertTrue(
+                body_path.read_text(encoding="utf-8").startswith("0052-0058\n")
+            )
             self.assertEqual(transcribe.call_count, 3)
             self.assertEqual(transcribe.call_args_list[2].args[:2], (video_path, "medium"))
             self.assertEqual(

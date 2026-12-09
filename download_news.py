@@ -21,7 +21,7 @@ from urllib.request import urlopen
 
 
 NATURALREADERS_URL_PART = "naturalreaders.com/online"
-TIMECODE_RE = re.compile(r"^\d{4}$")
+TIMECODE_RE = re.compile(r"^(\d{4})(?:-\d{4})?$")
 CJK_RE = re.compile(r"[\u3400-\u9fff]")
 NODE_VERSION = "v26.13.1"
 CONNECTOR_VERSION = "1.13.0"
@@ -47,7 +47,8 @@ def extract_timed_voiceovers(body: str) -> list[TimedVoiceover]:
     index = 0
     while index < len(lines):
         timecode = lines[index].strip()
-        if not TIMECODE_RE.fullmatch(timecode):
+        timecode_match = TIMECODE_RE.fullmatch(timecode)
+        if not timecode_match:
             index += 1
             continue
         index += 1
@@ -66,7 +67,11 @@ def extract_timed_voiceovers(body: str) -> list[TimedVoiceover]:
         if not english:
             raise ValueError(f"timecode {timecode} has no English voiceover text")
         voiceovers.append(
-            TimedVoiceover(len(voiceovers) + 1, timecode, "\n".join(english))
+            TimedVoiceover(
+                len(voiceovers) + 1,
+                timecode_match.group(1),
+                "\n".join(english),
+            )
         )
     return voiceovers
 
