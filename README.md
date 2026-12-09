@@ -4,6 +4,16 @@ News generation and reference tooling.
 
 ## Setup
 
+`import-news` copies one `(MMDD)Title.docx` from Windows Downloads into
+`~/text/news` and runs setup. `move-news` moves the DOCX there without running
+setup. Both strip the date prefix. If multiple files match, pass the quoted
+filename. Both accept `--dry-run`.
+
+`import-news` looks for a video whose filename starts with the DOCX headline.
+It reuses a match in the workspace or copies a match from Downloads. If no video
+matches, setup attempts the usual download. Use `--video /path/to/video.mp4`
+to select a specific video.
+
 Create the project-local Python environment and install the tools:
 
 ```bash

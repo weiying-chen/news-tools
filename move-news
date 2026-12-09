@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+repo=$(dirname -- "$(readlink -f -- "$0")")
+exec "$repo/.venv/bin/python" "$repo/intake_news.py" move "$@"

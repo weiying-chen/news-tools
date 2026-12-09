@@ -835,6 +835,7 @@ def run(args: argparse.Namespace) -> int:
     manual_video = (
         Path(manual_video_value).expanduser().resolve()
         if manual_video_value
+        else None if getattr(args, "ignore_existing_video", False)
         else find_existing_workspace_video(workspace)
     )
     if manual_video is None:
