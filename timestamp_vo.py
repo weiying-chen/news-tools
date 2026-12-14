@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Sequence
 
 
-TIMECODE_RE = re.compile(r"^\d{3,4}(?:-\d{3,4})?$")
+TIMECODE_RE = re.compile(r"^\d{3,4}(?:[-–]\d{3,4})?$")
 CJK_RE = re.compile(r"[\u3400-\u9fff]")
 PRODUCTION_CUE_RE = re.compile(
     r"^(?:>|NS|NAT)",

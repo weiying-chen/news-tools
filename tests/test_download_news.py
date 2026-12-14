@@ -30,6 +30,13 @@ class DownloadNewsTest(unittest.TestCase):
 
         self.assertEqual(voiceovers[0].filename, "1_0014.mp3")
 
+    def test_en_dash_range_keeps_start_in_mp3_filename(self):
+        body = "0014–0021\n第一段旁白。\nFirst narration.\n"
+
+        voiceovers = download_news.extract_timed_voiceovers(body)
+
+        self.assertEqual(voiceovers[0].filename, "1_0014.mp3")
+
     def test_extracts_only_timecoded_voiceovers(self):
         body = """0014
 中文旁白。

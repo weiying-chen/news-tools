@@ -21,7 +21,7 @@ from urllib.request import urlopen
 
 
 NATURALREADERS_URL_PART = "naturalreaders.com/online"
-TIMECODE_RE = re.compile(r"^(\d{4})(?:-\d{4})?$")
+TIMECODE_RE = re.compile(r"^(\d{4})(?:[-–]\d{4})?$")
 CJK_RE = re.compile(r"[\u3400-\u9fff]")
 NODE_VERSION = "v26.13.1"
 CONNECTOR_VERSION = "1.13.0"

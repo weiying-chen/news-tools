@@ -426,6 +426,13 @@ class TimestampVoTest(unittest.TestCase):
 
         self.assertEqual(untimed, "第一段旁白。\n\n第二段旁白。\n")
 
+    def test_recognizes_existing_en_dash_timecode_range(self) -> None:
+        passages = timestamp_vo.extract_vo_passages(
+            "0018–0024\n第一段旁白。\nFirst narration.\n"
+        )
+
+        self.assertEqual(passages[0].timecode, "0018–0024")
+
     def test_timestamp_body_updates_source_after_all_matches_pass(self) -> None:
         with tempfile.TemporaryDirectory() as tmp_dir:
             body_path = Path(tmp_dir) / "body.txt"
