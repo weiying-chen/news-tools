@@ -442,6 +442,24 @@ class SetupNewsPeopleTest(unittest.TestCase):
             ],
         )
 
+    def test_trailing_ordinal_is_kept_in_english_name(self) -> None:
+        lines = [
+            '(15．受災戶 Chief Ya Allmamy Kamara Mabella the 2nd)',
+            '/*SUPER:',
+            '社區酋長｜亞．阿爾馬米．卡馬拉二世//',
+            '*/',
+        ]
+
+        self.assertEqual(
+            setup_module.detect_people_entries(lines),
+            [
+                {
+                    'label': '社區酋長｜亞.阿爾馬米.卡馬拉二世',
+                    'name_en': 'Chief Ya Allmamy Kamara Mabella the 2nd',
+                }
+            ],
+        )
+
     def test_number_before_parenthesized_name_is_used_for_next_super(self) -> None:
         lines = [
             '30(Rocio)',

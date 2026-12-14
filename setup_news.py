@@ -42,6 +42,8 @@ EN_NAME_HINT_RE = re.compile(
 )
 EN_NAME_VALUE_RE = re.compile(
     r"[A-Za-zÀ-ÖØ-öø-ÿĀ-žḀ-ỹ][A-Za-zÀ-ÖØ-öø-ÿĀ-žḀ-ỹ.\s\"'“”‘’\-]*[A-Za-zÀ-ÖØ-öø-ÿĀ-žḀ-ỹ.]"
+    r"(?:\s+\d+(?:st|nd|rd|th))?",
+    re.IGNORECASE,
 )
 SOUND_BITE_PREFIX_RE = re.compile(
     r"^\s*(?:\d{1,3}\s*[秒分]\s*)?SB\s*[:：\-]?\s*"
@@ -52,7 +54,8 @@ NUMBERED_PAREN_NAME_RE = re.compile(
 )
 EN_PHRASE_RE = re.compile(
     r"[A-Za-zÀ-ÖØ-öø-ÿĀ-žḀ-ỹ][A-Za-zÀ-ÖØ-öø-ÿĀ-žḀ-ỹ.'’‘\-]*"
-    r"(?:\s+[A-Za-zÀ-ÖØ-öø-ÿĀ-žḀ-ỹ][A-Za-zÀ-ÖØ-öø-ÿĀ-žḀ-ỹ.'’‘\-]*)*"
+    r"(?:\s+(?:[A-Za-zÀ-ÖØ-öø-ÿĀ-žḀ-ỹ][A-Za-zÀ-ÖØ-öø-ÿĀ-žḀ-ỹ.'’‘\-]*|\d+(?:st|nd|rd|th)))*",
+    re.IGNORECASE,
 )
 NAME_TITLE_RE = re.compile(r"^(?:Mr|Ms|Mrs|Miss|Dr|Prof)\.?\b", re.IGNORECASE)
 ORG_HINT_RE = re.compile(
